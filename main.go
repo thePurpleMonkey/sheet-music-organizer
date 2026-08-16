@@ -106,14 +106,6 @@ func main() {
 		panic("Database password not set!")
 	}
 
-	if os.Getenv("CERT_FILE") == "" {
-		panic("Certificate path not set!")
-	}
-
-	if os.Getenv("KEY_FILE") == "" {
-		panic("Key path not set!")
-	}
-
 	if os.Getenv("ADMIN_EMAIL") == "" {
 		panic("Administrator email address not set!")
 	}
@@ -139,5 +131,5 @@ func main() {
 
 	// Launch server
 	log.Printf("Running on port %s\n", port)
-	log.Fatal(http.ListenAndServeTLS(":"+port, os.Getenv("CERT_FILE"), os.Getenv("KEY_FILE"), handlers.RecoveryHandler()(r)))
+	log.Fatal(http.ListenAndServe("127.0.0.1:"+port, handlers.RecoveryHandler()(r)))
 }
