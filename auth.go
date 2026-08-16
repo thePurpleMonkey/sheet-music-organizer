@@ -89,9 +89,9 @@ func login(w http.ResponseWriter, r *http.Request) {
 	// Create new session
 	session, err := store.New(r, "session")
 	if err != nil {
-		log.Printf("Login - Unable to create new session: %v\n", err)
-		SendError(w, SERVER_ERROR_MESSAGE, http.StatusInternalServerError)
-		return
+		// A bad/undecodable existing cookie ins't fatal
+		// store.New still returns a valid new session we can use.
+		log.Printf("Login - Discarding invalid session cookie: %v\n", err)
 	}
 
 	// Set user as authenticated
@@ -192,9 +192,9 @@ func register(w http.ResponseWriter, r *http.Request) {
 	// Create new session
 	session, err := store.New(r, "session")
 	if err != nil {
-		log.Printf("Register - Unable to create new session: %v\n", err)
-		SendError(w, SERVER_ERROR_MESSAGE, http.StatusInternalServerError)
-		return
+		// A bad/undecodable existing cookie isn't fatal
+		// store.New still returns a valid new session we can use.
+		log.Printf("Register - Discarding invalid session cookie: %v\n", err)
 	}
 
 	// Set user as authenticated
@@ -337,7 +337,7 @@ func resetPassword(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Update user in database
-	if _, err = db.Exec("UPDATE users SET password = $1", hashedPass); err != nil {
+	if _, err = db.Exec("UPDATE users SET password = $1 WHERE user_id = $2", hashedPass, userID); err != nil {
 		log.Printf("Reset Password - Unable to update user %v password! %v\n", email, err)
 		SendError(w, DATABASE_ERROR_MESSAGE, http.StatusInternalServerError)
 		return
@@ -524,8 +524,8 @@ func getSession(r *http.Request) (*sessions.Session, error) {
 
 		session, err = store.New(r, "session")
 		if err != nil {
-			log.Printf("getSession - Unable to create new session: %v\n", err)
-			return nil, err
+			log.Printf("getSession - Error creating new session: %v\n", err)
+			log.Print("getSession - Continuing anyway, I guess...\n")
 		}
 
 		log.Printf("getSession - Created new session.\n")
