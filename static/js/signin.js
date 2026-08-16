@@ -14,6 +14,8 @@ $(function() {
 		$("#email").val(recipient_email);
 		$("#password").focus();
 	}
+
+	add_alert("Having trouble logging in?", "We've done some housekeeping and fixed a few bugs. If you're having trouble logging in, please clear your cookies and try again. Thank you!");
 });
 
 $("#login").click(function() {
