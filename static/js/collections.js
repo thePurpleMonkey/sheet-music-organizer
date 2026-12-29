@@ -1,11 +1,9 @@
 "use strict";
 
-import { add_alert, alert_ajax_failure, get_session_alert, add_session_alert, disable_tutorial, is_tutorial_enabled } from "./utilities.js";
+import { add_alert, alert_ajax_failure, get_session_alert, add_session_alert, initialize_tutorial } from "./utilities.js";
 
 let create_collection = false;
 let pending_invitations = [];
-let user_id = undefined;
-let tutorial_enabled = false;
 
 function refreshCollections() {
 	$("#collections").empty();
@@ -16,9 +14,6 @@ function refreshCollections() {
 		console.log(data);
 		$("#collections").empty();
 
-		user_id = data.user_id;
-		console.log(`User ID: ${user_id}`);
-
 		data.collections.forEach(collection => {
 			let a = $("<a>")
 				.attr("href", "/collection.html?collection_id=" + collection.collection_id)
@@ -28,7 +23,7 @@ function refreshCollections() {
 		});
 		
 		if (data.collections.length == 0) {
-			show_tutorial();
+			initialize_tutorial("collections");
 		}
 	})
 	.fail(function(data) {
@@ -138,20 +133,4 @@ $("#pending_invitations_modal").on("show.bs.modal", function() {
 	});
 });
 
-// #endregion
-
-// #region Tutorial
-function hide_tutorial() {
-	disable_tutorial(user_id);
-	$(".tutorial").hide(500);
-}
-
-function show_tutorial() {
-	tutorial_enabled = is_tutorial_enabled(user_id);
-	if (tutorial_enabled) {
-		$("#new_collection_tutorial_alert").removeClass("hidden");
-		$("#create_collection_tutorial_alert").removeClass("hidden");
-		$(".hide_tutorial").click(hide_tutorial);
-	}
-}
 // #endregion

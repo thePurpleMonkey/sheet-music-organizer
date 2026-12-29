@@ -39,6 +39,24 @@ but any SQL database should do with some modifications.
    - The stored procedures `search_collection` and `advanced_search_collection` depend on features provided by PostgreSQL.
    If a different SQL backend is used, then they will likely need to be modified.
 
+For an existing database, apply `sql/add_tutorial_preferences.sql` once before
+deploying this version. It creates the preference table without changing existing
+users or collections.
+
+### Tutorial preferences
+
+Hiding a tutorial saves that choice to your account. The collections list and
+dashboard share a tutorial, while setlists have their own. On first use, a
+previously dismissed tutorial in the current browser is imported if the account
+has no saved preference yet.
+
+The authenticated `/user/tutorial/{page}` endpoint accepts `collections` and
+`setlists`. Use `GET` to read the preference or `PUT` with `{"enabled": false}`
+to hide the tutorial. Set `enabled` to `true` to show it again.
+
+To include the database test in `go test ./...`, set `SMO_TEST_DATABASE` to a
+PostgreSQL connection string for a test database with the schema installed.
+
 ### Windows
 
 The `build.bat` file for Windows sets environment variables, builds the executable, and runs the server.
