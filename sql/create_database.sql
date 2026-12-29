@@ -10,6 +10,14 @@ CREATE TABLE IF NOT EXISTS users
 	last_login TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS tutorial_preferences
+(
+	user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+	page VARCHAR(32) NOT NULL CHECK (page IN ('collections', 'setlists')),
+	enabled BOOLEAN NOT NULL,
+	PRIMARY KEY (user_id, page)
+);
+
 CREATE TABLE IF NOT EXISTS verification_emails
 (
 	user_id INT PRIMARY KEY REFERENCES users(user_id),

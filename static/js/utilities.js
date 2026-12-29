@@ -97,18 +97,15 @@ export function add_session_alert(title, message, style="info") {
 };
 
 export function get_session_alert() {
-	if (window.sessionStorage.getItem("pending_session_alert") === "true") {
-		try {
-			window.sessionStorage.setItem("pending_session_alert", false);
-			return {
-				title: window.sessionStorage.getItem("title"),
-				message: window.sessionStorage.getItem("message"),
-				style: window.sessionStorage.getItem("style"),
-			};
-		} catch (err) {
-			return null;
-		}
-	} else {
+	try {
+		if (window.sessionStorage.getItem("pending_session_alert") !== "true") return null;
+		window.sessionStorage.setItem("pending_session_alert", false);
+		return {
+			title: window.sessionStorage.getItem("title"),
+			message: window.sessionStorage.getItem("message"),
+			style: window.sessionStorage.getItem("style"),
+		};
+	} catch (err) {
 		return null;
 	}
 };
@@ -205,33 +202,66 @@ export var dates = {
 };
 
 // #region Tutorial
-export function disable_tutorial(user_id, page=undefined) {
-	let key;
-	if (page === undefined) {
-		key = `show_tutorial_user_${user_id}`;
-	} else {
-		key = `show_tutorial_user_${user_id}_${page}`
+// Refreshing a list can trigger initialization again while its request is pending.
+const tutorials = new Set();
+
+export function initialize_tutorial(page, onChange) {
+	if (tutorials.has(page)) return;
+	tutorials.add(page);
+	const url = `/user/tutorial/${page}`;
+
+	function dismiss() {
+		return $.ajax({
+			url,
+			type: "PUT",
+			contentType: "application/json",
+			data: JSON.stringify({enabled: false}),
+		}).fail(function() {
+			add_alert("Unable to save tutorial preference", "Please try again.", "warning");
+		});
 	}
 
-	console.log(`Disabling tutorial key: ${key}`);
-	try {
-		window.localStorage.setItem(key, false);
-	} catch (err) {
-		console.warn("Unable to disable tutorial");
-		console.warn(err);
-	}
-}
+	$.getJSON(url)
+	.done(function(status) {
+		if (!status.enabled) return;
 
-export function is_tutorial_enabled(user_id, page=undefined) {
-	let key;
-	if (page === undefined) {
-		key = `show_tutorial_user_${user_id}`;
-	} else {
-		key = `show_tutorial_user_${user_id}_${page}`
-	}
-	console.log("Loading local storage key: " + key);
-	let tutorial = window.localStorage.getItem(key);
-	console.log("Tutorial: " + tutorial);
-	return tutorial != "false";
+		// Migrate only the signed-in user's old preference, once per tutorial.
+		if (!status.saved) {
+			const suffix = page === "setlists" ? "_setlists" : "";
+			const key = `show_tutorial_user_${status.user_id}${suffix}`;
+			try {
+				if (window.localStorage.getItem(key) === "false") {
+					dismiss().done(function() {
+						try { window.localStorage.removeItem(key); } catch (err) { /* optional cleanup */ }
+					});
+					return;
+				}
+			} catch (err) {
+				// Private browsing can block storage. Use the server's default.
+			}
+		}
+
+		if (onChange) {
+			onChange(true);
+		} else {
+			$(".tutorial").removeClass("hidden");
+		}
+
+		let saving = false;
+		$(".hide_tutorial").click(function() {
+			if (saving) return;
+			saving = true;
+			dismiss().done(function() {
+				if (onChange) onChange(false);
+				$(".tutorial").hide(500);
+			}).fail(function() {
+				saving = false;
+			});
+		});
+	})
+	.fail(function() {
+		tutorials.delete(page);
+		add_alert("Unable to load tutorial preference", "Please reload the page to try again.", "warning");
+	});
 }
 // #endregion

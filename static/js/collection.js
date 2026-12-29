@@ -1,6 +1,6 @@
 "use strict";
 
-import { add_alert, getUrlParameter, alert_ajax_failure, get_session_alert, dates, is_tutorial_enabled, disable_tutorial } from "./utilities.js";
+import { add_alert, getUrlParameter, alert_ajax_failure, get_session_alert, dates, initialize_tutorial } from "./utilities.js";
 import "./modernizr-touch.js";
 
 let add_song = false;
@@ -9,7 +9,6 @@ let edit_collection = false;
 let delete_collection = false;
 
 let tutorial = false;
-let user_id;
 
 let collection = {
     // Parse collection ID from URL parameter
@@ -93,8 +92,13 @@ $(function() {
     
     // Show tutorial when dashboard has fully loaded
     $.when(reloadSongs(), reloadTags()).then(function() {
-        console.log("Showing tutorial");
-        initialize_tutorial();
+        initialize_tutorial("collections", function(enabled) {
+            tutorial = enabled;
+            if (tutorial) {
+                $("#add_song_tutorial_alert, #add_tag_tutorial_alert").removeClass("hidden");
+                update_tutorial();
+            }
+        });
     });
 });
 
@@ -227,7 +231,14 @@ function reloadSettings() {
     // Get settings from local storage
     console.log("Loading settings from key: " + settingsKey);
 
-    let settings_string = localStorage.getItem(settingsKey);
+    let settings_string = null;
+    let storageAvailable = true;
+    try {
+        settings_string = localStorage.getItem(settingsKey);
+    } catch (err) {
+        // The dashboard and its tutorial still work with browser storage blocked.
+        storageAvailable = false;
+    }
     if (settings_string === null) {
         console.log("No settings found. Initializing settings object");
         settings = {
@@ -235,7 +246,7 @@ function reloadSettings() {
             song_sort: "name",
             tag_sort: "name",
         };
-        saveSettings();
+        if (storageAvailable) saveSettings();
     } else {
         try {
             console.log("Settings string: " + settings_string);
@@ -579,35 +590,6 @@ $("#settings_modal").on("hidden.bs.modal", function() {
 // #endregion
 
 // #region Tutorial
-function hide_tutorial() {
-    console.log("Hiding tutorial");
-    $(".tutorial").hide(500);
-    disable_tutorial(user_id);
-}
-
-function initialize_tutorial() {
-    // Get stored user_id
-    try {
-        user_id = window.localStorage.getItem("user_id");
-        console.log("Retrieved user_id = " + user_id)
-    } catch (err) {
-        console.log("Unable to retrieve localStorage variable 'user_id'");
-        console.log(err);
-    }
-
-    tutorial = is_tutorial_enabled(user_id);
-    
-	if (tutorial) {
-        // Show tutorials
-        $("#add_song_tutorial_alert").removeClass("hidden");
-        $("#add_tag_tutorial_alert").removeClass("hidden");
-
-        update_tutorial();
-
-		$(".hide_tutorial").click(hide_tutorial);
-	}
-}
-
 // Updates the tutorial alert on the dashboard
 function update_tutorial() {
     if (tutorial)
